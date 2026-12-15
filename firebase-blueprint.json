@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Core authenticated user record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "UserStyleProfile": {
+      "title": "UserStyleProfile",
+      "description": "User onboarding, personal dimensions, and style preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "onboardingCompleted": { "type": "boolean" },
+        "ageRange": { "type": "string", "maxLength": 40 },
+        "gender": { "type": "string", "maxLength": 40 },
+        "fashionCategory": { "type": "string", "enum": ["mens", "womens", "unisex"] },
+        "heightValue": { "type": "string", "maxLength": 20 },
+        "heightUnit": { "type": "string", "enum": ["cm", "ft_in"] },
+        "bodyType": { "type": "string", "maxLength": 60 },
+        "bodyTypeSource": { "type": "string", "enum": ["manual", "ai_estimated", "skipped"] },
+        "skinToneDepth": { "type": "string", "maxLength": 40 },
+        "undertone": { "type": "string", "maxLength": 40 },
+        "hairTexture": { "type": "string", "maxLength": 40 },
+        "hairLength": { "type": "string", "maxLength": 40 },
+        "stylePreferences": { "type": "array" },
+        "fitPreferences": { "type": "array" },
+        "clothingCategories": { "type": "array" },
+        "spectaclesUsage": { "type": "string", "maxLength": 60 },
+        "frameStyles": { "type": "array" },
+        "accessories": { "type": "array" },
+        "footwear": { "type": "array" },
+        "occasions": { "type": "array" },
+        "photoConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "onboardingCompleted", "fashionCategory", "photoConsent", "createdAt", "updatedAt"]
+    },
+    "UserPhotoRecord": {
+      "title": "UserPhotoRecord",
+      "description": "Private metadata for user-uploaded face, body, or garment photographs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoType": { "type": "string", "enum": ["face", "body", "garment"] },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp"] },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "sizeBytes": { "type": "number" },
+        "qualityStatus": { "type": "string", "enum": ["good", "fair", "needs_retake"] },
+        "qualityNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "photoType", "mimeType", "fileName", "sizeBytes", "qualityStatus", "createdAt"]
+    },
+    "FaceAnalysis": {
+      "title": "FaceAnalysis",
+      "description": "AI face geometry estimate and eyewear/hairstyle guidance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoId": { "type": "string", "maxLength": 128 },
+        "faceShape": { "type": "string", "maxLength": 60 },
+        "confidenceNote": { "type": "string", "maxLength": 300 },
+        "visibleProportions": { "type": "string", "maxLength": 1000 },
+        "spectacleRecommendations": { "type": "array" },
+        "sunglassesRecommendations": { "type": "array" },
+        "hairstyleSuggestions": { "type": "array" },
+        "disclaimer": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "photoId", "faceShape", "confidenceNote", "disclaimer", "createdAt"]
+    },
+    "BodyAnalysis": {
+      "title": "BodyAnalysis",
+      "description": "AI body proportion estimate and silhouette styling guidance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoId": { "type": "string", "maxLength": 128 },
+        "estimatedBodyType": { "type": "string", "maxLength": 60 },
+        "shoulderProportion": { "type": "string", "maxLength": 300 },
+        "waistHipRelationship": { "type": "string", "maxLength": 300 },
+        "torsoLegBalance": { "type": "string", "maxLength": 300 },
+        "postureObservations": { "type": "string", "maxLength": 400 },
+        "fitSuggestions": { "type": "array" },
+        "silhouetteRecommendations": { "type": "array" },
+        "disclaimer": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "photoId", "estimatedBodyType", "disclaimer", "createdAt"]
+    },
+    "SkinColorAnalysis": {
+      "title": "SkinColorAnalysis",
+      "description": "Skin tone depth, undertone, LAB color metrics, and personalized palette",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoId": { "type": "string", "maxLength": 128 },
+        "skinToneDepth": { "type": "string", "maxLength": 40 },
+        "undertone": { "type": "string", "maxLength": 40 },
+        "colorDirection": { "type": "string", "maxLength": 80 },
+        "sampledHex": { "type": "string", "maxLength": 20 },
+        "lightingNote": { "type": "string", "maxLength": 400 },
+        "palette": { "type": "array" },
+        "combinations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "skinToneDepth", "undertone", "colorDirection", "lightingNote", "createdAt"]
+    },
+    "SavedOutfit": {
+      "title": "SavedOutfit",
+      "description": "User-saved complete outfit or styling combination",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "occasion": { "type": "string", "maxLength": 60 },
+        "fashionCategory": { "type": "string", "maxLength": 40 },
+        "aesthetic": { "type": "string", "maxLength": 60 },
+        "whyItWorks": { "type": "string", "maxLength": 800 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "occasion", "whyItWorks", "items", "createdAt"]
+    },
+    "VirtualTryOnJob": {
+      "title": "VirtualTryOnJob",
+      "description": "Virtual try-on and color preview job status record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobType": { "type": "string", "enum": ["virtual_tryon", "color_preview"] },
+        "bodyPhotoId": { "type": "string", "maxLength": 128 },
+        "garmentCategory": { "type": "string", "maxLength": 80 },
+        "garmentTitle": { "type": "string", "maxLength": 140 },
+        "targetColor": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["queued", "processing", "completed", "failed", "cancelled"] },
+        "statusMessage": { "type": "string", "maxLength": 500 },
+        "fitGuidance": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "jobType", "bodyPhotoId", "garmentCategory", "garmentTitle", "status", "createdAt", "updatedAt"]
+    },
+    "ChatConversation": {
+      "title": "ChatConversation",
+      "description": "AI Stylist conversation metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a stylist chat conversation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account documents indexed by Firebase UID"
+    },
+    "/user_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserStyleProfile" },
+      "description": "Private user onboarding and style preferences indexed by UID"
+    },
+    "/user_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/UserPhotoRecord" },
+      "description": "Private photo metadata owned by uid"
+    },
+    "/face_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/FaceAnalysis" },
+      "description": "Private face analysis reports owned by uid"
+    },
+    "/body_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/BodyAnalysis" },
+      "description": "Private body proportion reports owned by uid"
+    },
+    "/skin_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/SkinColorAnalysis" },
+      "description": "Private skin tone and color palette reports owned by uid"
+    },
+    "/saved_outfits/{outfitId}": {
+      "schema": { "$ref": "#/entities/SavedOutfit" },
+      "description": "User-saved outfits owned by uid"
+    },
+    "/virtual_tryon_jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/VirtualTryOnJob" },
+      "description": "Virtual try-on and color preview job history owned by uid"
+    },
+    "/chat_conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ChatConversation" },
+      "description": "AI Stylist conversation headers owned by uid"
+    },
+    "/chat_conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's AI Stylist conversation"
+    }
+  }
+}

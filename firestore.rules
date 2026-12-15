@@ -1,0 +1,364 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() <= 254 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.role == 'member' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserStyleProfile(data) {
+      return data.keys().hasAll(['uid', 'onboardingCompleted', 'fashionCategory', 'photoConsent', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'onboardingCompleted', 'ageRange', 'gender', 'fashionCategory',
+          'heightValue', 'heightUnit', 'bodyType', 'bodyTypeSource',
+          'skinToneDepth', 'undertone', 'hairTexture', 'hairLength',
+          'stylePreferences', 'fitPreferences', 'clothingCategories',
+          'spectaclesUsage', 'frameStyles', 'accessories', 'footwear',
+          'occasions', 'photoConsent', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.onboardingCompleted is bool &&
+        data.fashionCategory in ['mens', 'womens', 'unisex'] &&
+        data.photoConsent is bool &&
+        (!('ageRange' in data) || (data.ageRange is string && data.ageRange.size() <= 40)) &&
+        (!('gender' in data) || (data.gender is string && data.gender.size() <= 40)) &&
+        (!('heightValue' in data) || (data.heightValue is string && data.heightValue.size() <= 20)) &&
+        (!('heightUnit' in data) || data.heightUnit in ['cm', 'ft_in']) &&
+        (!('bodyType' in data) || (data.bodyType is string && data.bodyType.size() <= 60)) &&
+        (!('bodyTypeSource' in data) || data.bodyTypeSource in ['manual', 'ai_estimated', 'skipped']) &&
+        (!('skinToneDepth' in data) || (data.skinToneDepth is string && data.skinToneDepth.size() <= 40)) &&
+        (!('undertone' in data) || (data.undertone is string && data.undertone.size() <= 40)) &&
+        (!('hairTexture' in data) || (data.hairTexture is string && data.hairTexture.size() <= 40)) &&
+        (!('hairLength' in data) || (data.hairLength is string && data.hairLength.size() <= 40)) &&
+        (!('spectaclesUsage' in data) || (data.spectaclesUsage is string && data.spectaclesUsage.size() <= 60)) &&
+        (!('stylePreferences' in data) || isValidBoundedList(data.stylePreferences, 25)) &&
+        (!('fitPreferences' in data) || isValidBoundedList(data.fitPreferences, 20)) &&
+        (!('clothingCategories' in data) || isValidBoundedList(data.clothingCategories, 60)) &&
+        (!('frameStyles' in data) || isValidBoundedList(data.frameStyles, 15)) &&
+        (!('accessories' in data) || isValidBoundedList(data.accessories, 15)) &&
+        (!('footwear' in data) || isValidBoundedList(data.footwear, 15)) &&
+        (!('occasions' in data) || isValidBoundedList(data.occasions, 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPhotoRecord(data) {
+      return data.keys().hasAll(['id', 'uid', 'photoType', 'mimeType', 'fileName', 'sizeBytes', 'qualityStatus', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'photoType', 'mimeType', 'fileName', 'sizeBytes', 'qualityStatus', 'qualityNotes', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.photoType in ['face', 'body', 'garment'] &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        data.fileName is string && data.fileName.size() <= 180 &&
+        data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 10485760 &&
+        data.qualityStatus in ['good', 'fair', 'needs_retake'] &&
+        (!('qualityNotes' in data) || (data.qualityNotes is string && data.qualityNotes.size() <= 400)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFaceAnalysis(data) {
+      return data.keys().hasAll(['id', 'uid', 'photoId', 'faceShape', 'confidenceNote', 'disclaimer', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'photoId', 'faceShape', 'confidenceNote', 'visibleProportions', 'spectacleRecommendations', 'sunglassesRecommendations', 'hairstyleSuggestions', 'disclaimer', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.photoId is string && data.photoId.size() <= 128 &&
+        data.faceShape is string && data.faceShape.size() <= 60 &&
+        data.confidenceNote is string && data.confidenceNote.size() <= 400 &&
+        (!('visibleProportions' in data) || (data.visibleProportions is string && data.visibleProportions.size() <= 1200)) &&
+        (!('spectacleRecommendations' in data) || (data.spectacleRecommendations is list && data.spectacleRecommendations.size() <= 12)) &&
+        (!('sunglassesRecommendations' in data) || (data.sunglassesRecommendations is list && data.sunglassesRecommendations.size() <= 12)) &&
+        (!('hairstyleSuggestions' in data) || (data.hairstyleSuggestions is list && data.hairstyleSuggestions.size() <= 12)) &&
+        data.disclaimer is string && data.disclaimer.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBodyAnalysis(data) {
+      return data.keys().hasAll(['id', 'uid', 'photoId', 'estimatedBodyType', 'disclaimer', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'uid', 'photoId', 'estimatedBodyType', 'shoulderProportion',
+          'waistHipRelationship', 'torsoLegBalance', 'postureObservations',
+          'fitSuggestions', 'silhouetteRecommendations', 'disclaimer', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.photoId is string && data.photoId.size() <= 128 &&
+        data.estimatedBodyType is string && data.estimatedBodyType.size() <= 60 &&
+        (!('shoulderProportion' in data) || (data.shoulderProportion is string && data.shoulderProportion.size() <= 400)) &&
+        (!('waistHipRelationship' in data) || (data.waistHipRelationship is string && data.waistHipRelationship.size() <= 400)) &&
+        (!('torsoLegBalance' in data) || (data.torsoLegBalance is string && data.torsoLegBalance.size() <= 400)) &&
+        (!('postureObservations' in data) || (data.postureObservations is string && data.postureObservations.size() <= 400)) &&
+        (!('fitSuggestions' in data) || isValidBoundedList(data.fitSuggestions, 12)) &&
+        (!('silhouetteRecommendations' in data) || isValidBoundedList(data.silhouetteRecommendations, 12)) &&
+        data.disclaimer is string && data.disclaimer.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSkinColorAnalysis(data) {
+      return data.keys().hasAll(['id', 'uid', 'skinToneDepth', 'undertone', 'colorDirection', 'lightingNote', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'photoId', 'skinToneDepth', 'undertone', 'colorDirection', 'sampledHex', 'lightingNote', 'palette', 'combinations', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        (!('photoId' in data) || (data.photoId is string && data.photoId.size() <= 128)) &&
+        data.skinToneDepth is string && data.skinToneDepth.size() <= 40 &&
+        data.undertone is string && data.undertone.size() <= 40 &&
+        data.colorDirection is string && data.colorDirection.size() <= 80 &&
+        (!('sampledHex' in data) || (data.sampledHex is string && data.sampledHex.size() <= 20)) &&
+        data.lightingNote is string && data.lightingNote.size() <= 400 &&
+        (!('palette' in data) || (data.palette is list && data.palette.size() <= 24)) &&
+        (!('combinations' in data) || (data.combinations is list && data.combinations.size() <= 16)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSavedOutfit(data) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'occasion', 'whyItWorks', 'items', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'title', 'occasion', 'fashionCategory', 'aesthetic', 'whyItWorks', 'items', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.title is string && data.title.size() <= 140 &&
+        data.occasion is string && data.occasion.size() <= 60 &&
+        (!('fashionCategory' in data) || (data.fashionCategory is string && data.fashionCategory.size() <= 40)) &&
+        (!('aesthetic' in data) || (data.aesthetic is string && data.aesthetic.size() <= 60)) &&
+        data.whyItWorks is string && data.whyItWorks.size() <= 1000 &&
+        data.items is list && data.items.size() <= 12 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVirtualTryOnJob(data) {
+      return data.keys().hasAll(['id', 'uid', 'jobType', 'bodyPhotoId', 'garmentCategory', 'garmentTitle', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'jobType', 'bodyPhotoId', 'garmentCategory', 'garmentTitle', 'targetColor', 'status', 'statusMessage', 'fitGuidance', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.jobType in ['virtual_tryon', 'color_preview'] &&
+        data.bodyPhotoId is string && data.bodyPhotoId.size() <= 128 &&
+        data.garmentCategory is string && data.garmentCategory.size() <= 80 &&
+        data.garmentTitle is string && data.garmentTitle.size() <= 140 &&
+        (!('targetColor' in data) || (data.targetColor is string && data.targetColor.size() <= 60)) &&
+        data.status in ['queued', 'processing', 'completed', 'failed', 'cancelled'] &&
+        (!('statusMessage' in data) || (data.statusMessage is string && data.statusMessage.size() <= 600)) &&
+        (!('fitGuidance' in data) || (data.fitGuidance is string && data.fitGuidance.size() <= 1500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatConversation(data) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'title', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.title is string && data.title.size() <= 140 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['id', 'uid', 'role', 'content', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'role', 'content', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 6000 &&
+        data.createdAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /user_profiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserStyleProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserStyleProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'onboardingCompleted', 'ageRange', 'gender', 'fashionCategory',
+          'heightValue', 'heightUnit', 'bodyType', 'bodyTypeSource',
+          'skinToneDepth', 'undertone', 'hairTexture', 'hairLength',
+          'stylePreferences', 'fitPreferences', 'clothingCategories',
+          'spectaclesUsage', 'frameStyles', 'accessories', 'footwear',
+          'occasions', 'photoConsent', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /user_photos/{photoId} {
+      allow get: if isValidId(photoId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(photoId) &&
+        isValidUserPhotoRecord(incoming()) &&
+        incoming().id == photoId &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(photoId) && isOwner(existing().uid);
+    }
+
+    match /face_analyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(analysisId) &&
+        isValidFaceAnalysis(incoming()) &&
+        incoming().id == analysisId &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(analysisId) && isOwner(existing().uid);
+    }
+
+    match /body_analyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(analysisId) &&
+        isValidBodyAnalysis(incoming()) &&
+        incoming().id == analysisId &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(analysisId) && isOwner(existing().uid);
+    }
+
+    match /skin_analyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(analysisId) &&
+        isValidSkinColorAnalysis(incoming()) &&
+        incoming().id == analysisId &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(analysisId) && isOwner(existing().uid) &&
+        isValidSkinColorAnalysis(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['skinToneDepth', 'undertone', 'colorDirection', 'palette', 'combinations']);
+      allow delete: if isValidId(analysisId) && isOwner(existing().uid);
+    }
+
+    match /saved_outfits/{outfitId} {
+      allow get: if isValidId(outfitId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(outfitId) &&
+        isValidSavedOutfit(incoming()) &&
+        incoming().id == outfitId &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(outfitId) && isOwner(existing().uid);
+    }
+
+    match /virtual_tryon_jobs/{jobId} {
+      allow get: if isValidId(jobId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(jobId) &&
+        isValidVirtualTryOnJob(incoming()) &&
+        incoming().id == jobId &&
+        incoming().status in ['queued', 'processing'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(jobId) && isOwner(existing().uid) &&
+        isValidVirtualTryOnJob(incoming()) &&
+        (
+          existing().status in ['queued', 'processing'] ||
+          (existing().status == 'failed' && incoming().status in ['queued', 'processing'])
+        ) &&
+        incoming().uid == existing().uid &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusMessage', 'fitGuidance', 'updatedAt']);
+      allow delete: if isValidId(jobId) && isOwner(existing().uid);
+    }
+
+    match /chat_conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(conversationId) &&
+        isValidChatConversation(incoming()) &&
+        incoming().id == conversationId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(conversationId) && isOwner(existing().uid) &&
+        isValidChatConversation(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+      allow delete: if isValidId(conversationId) && isOwner(existing().uid);
+
+      match /messages/{messageId} {
+        allow get: if isValidId(conversationId) && isValidId(messageId) &&
+          isSignedIn() &&
+          get(/databases/$(database)/documents/chat_conversations/$(conversationId)).data.uid == request.auth.uid;
+        allow list: if isValidId(conversationId) &&
+          isSignedIn() &&
+          get(/databases/$(database)/documents/chat_conversations/$(conversationId)).data.uid == request.auth.uid;
+        allow create: if isValidId(conversationId) && isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().id == messageId &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/chat_conversations/$(conversationId)).data.uid == request.auth.uid;
+        allow delete: if isValidId(conversationId) && isValidId(messageId) &&
+          isSignedIn() &&
+          get(/databases/$(database)/documents/chat_conversations/$(conversationId)).data.uid == request.auth.uid;
+      }
+    }
+  }
+}

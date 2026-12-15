@@ -1,0 +1,6 @@
+{
+  "name": "AI FITYSTYLE",
+  "description": "Discover Your Style. Wear Your Confidence. Personal AI fashion stylist, color analysis, and virtual try-on atelier.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
